@@ -51,9 +51,9 @@ describe('NoteDetailScreen', () => {
 
     expect(await screen.findByRole('header', { name: 'The title' })).toBeOnTheScreen();
     expect(screen.getByText(/Body of the note/)).toBeOnTheScreen();
-    expect(screen.getByText('#sea')).toBeOnTheScreen();
+    expect(screen.getByText(/#sea/)).toBeOnTheScreen();
     expect(screen.getByText('shelf 3')).toBeOnTheScreen();
-    expect(screen.getByText('83.8% CONF')).toBeOnTheScreen();
+    expect(screen.getByText('83.8% OCR')).toBeOnTheScreen();
   });
 
   it('says so when the note does not exist', async () => {
@@ -70,7 +70,7 @@ describe('NoteDetailScreen', () => {
     const user = userEvent.setup();
     await render(<NoteDetailScreen id={note.id} />);
 
-    await user.press(await screen.findByRole('button', { name: 'Delete note' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
 
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(await notes.get(note.id)).toBeNull();
@@ -84,7 +84,7 @@ describe('NoteDetailScreen', () => {
     const user = userEvent.setup();
     await render(<NoteDetailScreen id={note.id} />);
 
-    await user.press(await screen.findByRole('button', { name: 'Delete note' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
 
     expect(await notes.get(note.id)).not.toBeNull();
     expect(mockBack).not.toHaveBeenCalled();

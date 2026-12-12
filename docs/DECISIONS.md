@@ -109,13 +109,43 @@ Profile screen: only the identity header, Sign out and Delete account are built 
 
 ### Design deviations in the capture loop (pending owner approval, as with ADR-014)
 
-| Design element                                      | Built as                          | Reason                                                                   |
-| --------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
-| Live camera view on Capture                         | Google document scanner + gallery | Custom camera screen is planned; owner approved scanner first            |
-| Editor: Quick Markup, sliders icon                  | Omitted                           | No function behind them yet                                              |
-| Editor: "Synced" indicator, "Neural Engine v4"/LIVE | Omitted                           | Nothing is synced; labels would be untrue                                |
-| Editor: confidence % on every page                  | "CLOUD TEXT" badge for cloud text | Cloud engine gives no score; a made-up % would be false                  |
-| Filing: AI summary toggle, Nook/e-reader card       | Omitted                           | AI synthesis is a later milestone; e-reader features were dropped        |
-| Filing: filing preferences                          | "Pin to home" only                | The only preference with a working effect today                          |
-| Tab bar on Editor and Filing                        | Hidden (pushed full-screen)       | Keeps the two-step flow focused; back arrow returns to the previous step |
-| Notes tab: single reader card with pagination       | Library-style list of note cards  | Gives a way to see and open every saved note; reader comes later         |
+| Design element                                      | Built as                          | Reason                                                                          |
+| --------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| Live camera view on Capture                         | Google document scanner + gallery | Custom camera screen is planned; owner approved scanner first                   |
+| Editor: Quick Markup, sliders icon                  | Omitted                           | No function behind them yet                                                     |
+| Editor: "Synced" indicator, "Neural Engine v4"/LIVE | Omitted                           | Nothing is synced; labels would be untrue                                       |
+| Editor: confidence % on every page                  | "CLOUD TEXT" badge for cloud text | Cloud engine gives no score; a made-up % would be false                         |
+| Filing: AI summary toggle, Nook/e-reader card       | Omitted                           | AI synthesis is a later milestone; e-reader features were dropped               |
+| Filing: filing preferences                          | "Pin to home" only                | The only preference with a working effect today                                 |
+| Tab bar on Editor and Filing                        | Hidden (pushed full-screen)       | Keeps the two-step flow focused; back arrow returns to the previous step        |
+| Notes tab: single reader card with pagination       | Built to the design (see ADR-018) | Reader card, notebook bar, chips, Prev/Next, scanner card, floating Scan button |
+
+## ADR-018 — Screens must match the supplied designs (owner instruction, 2026-11-24)
+
+The owner reviewed the built screens and found most did not follow the designs in `png2pdf.pdf`. From now on:
+
+- Every screen is built to look like its design page. Visible changes need the owner's approval **before** they are built, not after.
+- A control or section that has no feature behind it yet is still shown, and pressing it says "Coming soon" (`showComingSoon`) or it carries a "Soon" tag. It is not silently dropped and it never pretends to work.
+- Anything in a design that would be **untrue** for this app (for example "End-to-End Encrypted", "AES-256", "Zero Cloud", a fake "CLOUD SYNCED" status) is not copied. Each such item is listed for the owner to decide.
+- Sample content from the designs (quotes, folio names) is never shown as if it were the user's data.
+
+Built so far under this rule: the shared top bar (`AppHeader`: menu, logo, brand with the real plan tag, subtitle, search, profile) and the Notes reader (`NoteReaderCard`, `NotebookPicker`).
+
+Notes reader, how the design maps to real data (owner to confirm):
+
+| Design element                          | Built as                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| "INKSLATE" + PRO tag                    | "INKED" + the account's real plan (FREE or PRO)                                                   |
+| Menu and search icons, grid-view button | Shown; pressing says "Coming soon"                                                                |
+| "Page 1 of 4" with Prev/Next            | "Note 1 of N": Prev/Next move through the notes in the chosen notebook (a note is one page today) |
+| "FOLIO 01 / section name"               | "NOTE 01" and the note's index memo                                                               |
+| "#MS-88-PL" id in the date line         | The note's tags                                                                                   |
+| "98.4% OCR" badge                       | Real % for on-device text; "CLOUD TEXT" for cloud text (no score exists)                          |
+| AI synthesis card and text-selection AI | Card shown with a "Soon" tag; Copy and Save Sticky say "Coming soon"; no invented insight text    |
+| "OPTICAL STACK READY / STANDBY"         | "Scanner" card that opens Capture; no hardware claims                                             |
+| "..." menu                              | Delete note (with confirmation)                                                                   |
+| Status line "CLOUD SYNCED / ENCRYPTED"  | Not built: it is not true yet (ADR-002, no sync)                                                  |
+
+Known gap: the reader design has no place for the original page image, so it is not shown in the Notes tab yet. It is still stored with the note. Where it should appear is a question for the owner.
+
+Still to be rebuilt to match their designs: Filing & Taxonomy, Profile, Capture (live camera), Batch Queue, Library, Sticky Notes, the Folio Intelligence sheet, and the top bars of Library and Sticky.

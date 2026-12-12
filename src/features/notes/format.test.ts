@@ -1,4 +1,4 @@
-import { formatNoteDate, noteBadge, noteExcerpt } from './format';
+import { formatNoteDate, formatNoteTime, noteBadge, noteExcerpt, noteOcrBadge } from './format';
 
 describe('formatNoteDate', () => {
   it('formats a valid ISO date', () => {
@@ -37,5 +37,23 @@ describe('noteExcerpt', () => {
     const result = noteExcerpt({ title: 'T', body: `Title\n${'a'.repeat(300)}` }, 20);
     expect(result).toHaveLength(20);
     expect(result.endsWith('…')).toBe(true);
+  });
+});
+
+describe('formatNoteTime', () => {
+  it('formats a valid ISO date as a time', () => {
+    expect(formatNoteTime('2026-11-24T09:14:00', 'en-US')).toMatch(/9:14\s?AM/);
+  });
+  it('returns an empty string for invalid input', () => {
+    expect(formatNoteTime('nope')).toBe('');
+  });
+});
+
+describe('noteOcrBadge', () => {
+  it('words on-device confidence as OCR', () => {
+    expect(noteOcrBadge({ engine: 'on_device', confidence: 0.984 })).toBe('98.4% OCR');
+  });
+  it('never invents a percentage for cloud text', () => {
+    expect(noteOcrBadge({ engine: 'cloud', confidence: null })).toBe('CLOUD TEXT');
   });
 });

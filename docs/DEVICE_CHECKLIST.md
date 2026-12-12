@@ -82,8 +82,10 @@ New native modules (`expo-sqlite`, `expo-image-manipulator`, `expo-crypto`), so 
 - [ ] Fix Ligatures and Trim Spaces change the text; Clear empties it; Confirm is disabled with no text.
 - [ ] Back with edits asks before discarding.
 - [ ] Filing: Save is disabled until a category is chosen; creating a category inline selects it; a duplicate name shows a message; tags are added with "done" and removed by tapping; Pin works.
-- [ ] Save returns to **Notes** and the note appears at once (pinned notes on top); category chips show correct counts and filter the list.
-- [ ] Open a note: image, text, tags and index notes are shown; **Delete** asks first, removes it, and the list updates.
+- [ ] Save returns to **Notes** and the note appears at once in the reader card (pinned notes first); the category chips and the "Notebook" list show correct counts and filter the notes.
+- [ ] Notes tab top bar shows INKED with your plan tag; menu, search and the grid button say "Coming soon"; the profile button opens Profile.
+- [ ] Reader card: category, "% OCR" or "CLOUD TEXT" badge, title, date, tags, text; Prev/Next move between notes and scroll back to the top; the "..." menu offers **Delete note** and asks before deleting; the floating **Scan / Capture** button opens Capture.
+- [ ] Compare the Notes tab with design page 6 and list every difference you see.
 - [ ] Force-stop and reopen: notes are still there. Sign out and in as another account: that account sees none of them.
 - [ ] Hardware back works at every step (Notes, Editor, Filing, Note).
 - [ ] TalkBack: category options announce name, count and checked state; badges and buttons have labels.

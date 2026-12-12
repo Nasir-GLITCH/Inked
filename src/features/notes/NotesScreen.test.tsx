@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { createCategoryRepository } from '@/db/categoryRepository';
 import type { DatabaseState } from '@/db/DatabaseProvider';
@@ -20,6 +21,10 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/db/DatabaseProvider', () => ({ useDatabase: () => mockDatabase }));
 jest.mock('@/features/profile/ProfileButton', () => ({ ProfileButton: () => null }));
+jest.mock('@/features/profile/useProfile', () => ({
+  useProfile: () => ({ state: { status: 'ready', profile: { displayName: 'A', plan: 'free' } } }),
+}));
+jest.mock('@/features/capture/pageImageStorage', () => ({ removePageImage: jest.fn() }));
 
 async function setup() {
   const db = await createTestDatabase();
@@ -43,7 +48,7 @@ describe('NotesScreen', () => {
     await setup();
     await render(<NotesScreen />);
 
-    expect(screen.getByRole('header', { name: 'Notes' })).toBeOnTheScreen();
+    expect(await screen.findByText('INKED')).toBeOnTheScreen();
     expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
   });
 
@@ -57,25 +62,50 @@ describe('NotesScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/capture');
   });
 
-  it('lists saved notes with category, tags and the cloud badge', async () => {
+  it('shows the top bar with the brand, plan and subtitle', async () => {
+    await setup();
+    await render(<NotesScreen />);
+    expect(await screen.findByText('INKED')).toBeOnTheScreen();
+    expect(screen.getByText('FREE')).toBeOnTheScreen();
+    expect(screen.getByText('Knowledge & Synthesis')).toBeOnTheScreen();
+  });
+
+  it('reads the newest note in a card with category, title, badge and text', async () => {
     const { categories, notes } = await setup();
     const research = await categories.create({ name: 'Research' });
     await notes.create({
       ...base,
       categoryId: research.id,
       body: 'Field notes\nTide tables were off',
-      tags: ['sea'],
+      memo: 'shelf 3',
     });
     await render(<NotesScreen />);
 
-    expect(await screen.findByText('Field notes')).toBeOnTheScreen();
-    expect(screen.getByText('Tide tables were off')).toBeOnTheScreen();
-    expect(screen.getByText('#sea')).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Field notes' })).toBeOnTheScreen();
+    expect(screen.getByText(/Tide tables were off/)).toBeOnTheScreen();
     expect(screen.getByText('CLOUD TEXT')).toBeOnTheScreen();
+    expect(screen.getByText('shelf 3')).toBeOnTheScreen();
+    expect(screen.getByText('Notebook: All Notes')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'All (1)' })).toBeOnTheScreen();
   });
 
-  it('filters by category', async () => {
+  it('moves between notes with Prev and Next', async () => {
+    const { categories, notes } = await setup();
+    const c = await categories.create({ name: 'Research' });
+    await notes.create({ ...base, categoryId: c.id, body: 'Older note' });
+    await notes.create({ ...base, categoryId: c.id, body: 'Newer note' });
+    const user = userEvent.setup();
+    await render(<NotesScreen />);
+
+    expect(await screen.findByText('Note 1 of 2')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Previous note' })).toBeDisabled();
+    await user.press(screen.getByRole('button', { name: 'Next note' }));
+
+    expect(await screen.findByText('Note 2 of 2')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Next note' })).toBeDisabled();
+  });
+
+  it('filters by category chip and by the notebook list', async () => {
     const { categories, notes } = await setup();
     const a = await categories.create({ name: 'Research' });
     const b = await categories.create({ name: 'Journal' });
@@ -85,21 +115,53 @@ describe('NotesScreen', () => {
     await render(<NotesScreen />);
 
     await user.press(await screen.findByRole('tab', { name: 'Journal (1)' }));
+    expect(await screen.findByRole('header', { name: 'Beta note' })).toBeOnTheScreen();
+    expect(screen.getByText('Notebook: Journal')).toBeOnTheScreen();
 
-    expect(await screen.findByText('Beta note')).toBeOnTheScreen();
-    expect(screen.queryByText('Alpha note')).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Choose notebook' }));
+    await user.press(await screen.findByRole('radio', { name: 'Research, 1 notes' }));
+    expect(await screen.findByRole('header', { name: 'Alpha note' })).toBeOnTheScreen();
   });
 
-  it('opens a note', async () => {
+  it('deletes the shown note after the menu and a confirmation', async () => {
     const { categories, notes } = await setup();
     const c = await categories.create({ name: 'Research' });
-    const saved = await notes.create({ ...base, categoryId: c.id, body: 'Open me' });
+    const saved = await notes.create({ ...base, categoryId: c.id, body: 'Delete me' });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
     const user = userEvent.setup();
     await render(<NotesScreen />);
 
-    await user.press(await screen.findByRole('button', { name: 'Open me, Research' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/note/[id]', params: { id: saved.id } });
+    await waitFor(async () => expect(await notes.get(saved.id)).toBeNull());
+    expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+    alert.mockRestore();
+  });
+
+  it('says plainly that search is not available yet', async () => {
+    await setup();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    await render(<NotesScreen />);
+
+    await user.press(await screen.findByRole('button', { name: 'Search' }));
+
+    expect(alert).toHaveBeenCalledWith('Coming soon', 'Search is not available yet.');
+    alert.mockRestore();
+  });
+
+  it('opens the scanner from the floating button', async () => {
+    const { categories, notes } = await setup();
+    const c = await categories.create({ name: 'Research' });
+    await notes.create({ ...base, categoryId: c.id, body: 'A note' });
+    const user = userEvent.setup();
+    await render(<NotesScreen />);
+
+    await user.press(await screen.findByRole('button', { name: 'Scan or capture' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/capture');
   });
 
   it('offers a retry when the database failed to open', async () => {
