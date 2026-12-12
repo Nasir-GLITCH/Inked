@@ -10,19 +10,26 @@ import { colors, MIN_TOUCH_TARGET, radii, spacing } from '@/theme';
 export type AppHeaderProps = {
   /** Line under the brand name, e.g. "Knowledge & Synthesis". */
   subtitle: string;
+  /**
+   * The plainer bar of the Filing design: no menu button, no plan tag, a bare search
+   * icon and an uppercase subtitle. Default false (the Notes design).
+   */
+  compact?: boolean;
 };
 
 /**
  * Top bar of the main tabs, as designed: menu, logo, brand with plan tag and subtitle,
  * search and profile. Menu and search have no feature yet and say so when pressed.
  */
-export function AppHeader({ subtitle }: AppHeaderProps) {
+export function AppHeader({ subtitle, compact = false }: AppHeaderProps) {
   const { state } = useProfile();
-  const plan = state.status === 'ready' ? state.profile.plan.toUpperCase() : null;
+  const plan = !compact && state.status === 'ready' ? state.profile.plan.toUpperCase() : null;
 
   return (
     <View style={styles.bar}>
-      <RoundButton icon="menu" label="Menu" onPress={() => showComingSoon('The menu')} />
+      {!compact ? (
+        <RoundButton icon="menu" label="Menu" onPress={() => showComingSoon('The menu')} />
+      ) : null}
       <View style={styles.logo} accessibilityElementsHidden importantForAccessibility="no">
         <Icon name="edit" color="onPrimary" />
       </View>
@@ -39,11 +46,20 @@ export function AppHeader({ subtitle }: AppHeaderProps) {
             </View>
           ) : null}
         </View>
-        <Text variant="caption" color="textSecondary" numberOfLines={1}>
+        <Text
+          variant="caption"
+          color="textSecondary"
+          numberOfLines={1}
+          style={compact ? styles.subtitleCaps : undefined}>
           {subtitle}
         </Text>
       </View>
-      <RoundButton icon="search" label="Search" onPress={() => showComingSoon('Search')} />
+      <RoundButton
+        icon="search"
+        label="Search"
+        bare={compact}
+        onPress={() => showComingSoon('Search')}
+      />
       <ProfileButton />
     </View>
   );
@@ -52,10 +68,13 @@ export function AppHeader({ subtitle }: AppHeaderProps) {
 function RoundButton({
   icon,
   label,
+  bare = false,
   onPress,
 }: {
   icon: IconName;
   label: string;
+  /** No circle around the icon. */
+  bare?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -64,7 +83,7 @@ function RoundButton({
       accessibilityLabel={label}
       accessibilityHint="Not available yet"
       onPress={onPress}
-      style={styles.round}>
+      style={[styles.round, bare && styles.bare]}>
       <Icon name={icon} />
     </Pressable>
   );
@@ -88,10 +107,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  bare: { backgroundColor: 'transparent', borderWidth: 0 },
+  subtitleCaps: { textTransform: 'uppercase', letterSpacing: 1.2, fontSize: 11 },
   logo: {
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
-    borderRadius: MIN_TOUCH_TARGET / 2,
+    borderRadius: radii.sm,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',

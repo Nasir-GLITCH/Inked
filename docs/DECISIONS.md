@@ -129,7 +129,7 @@ The owner reviewed the built screens and found most did not follow the designs i
 - Anything in a design that would be **untrue** for this app (for example "End-to-End Encrypted", "AES-256", "Zero Cloud", a fake "CLOUD SYNCED" status) is not copied. Each such item is listed for the owner to decide.
 - Sample content from the designs (quotes, folio names) is never shown as if it were the user's data.
 
-Built so far under this rule: the shared top bar (`AppHeader`: menu, logo, brand with the real plan tag, subtitle, search, profile) and the Notes reader (`NoteReaderCard`, `NotebookPicker`).
+Built so far under this rule: the shared top bar (`AppHeader`: menu, logo, brand with the real plan tag, subtitle, search, profile; a `compact` variant for the Filing design), the Notes reader (`NoteReaderCard`, `NotebookPicker`) and the Filing & Taxonomy screen.
 
 Notes reader, how the design maps to real data (owner to confirm):
 
@@ -148,4 +148,20 @@ Notes reader, how the design maps to real data (owner to confirm):
 
 Known gap: the reader design has no place for the original page image, so it is not shown in the Notes tab yet. It is still stored with the note. Where it should appear is a question for the owner.
 
-Still to be rebuilt to match their designs: Filing & Taxonomy, Profile, Capture (live camera), Batch Queue, Library, Sticky Notes, the Folio Intelligence sheet, and the top bars of Library and Sticky.
+Still to be rebuilt to match their designs: Profile, Capture (live camera), Batch Queue, Library, Sticky Notes, the Folio Intelligence sheet, and the top bars of Library and Sticky.
+
+Filing & Taxonomy, how the design maps to real data (owner to confirm):
+
+| Design element                                                  | Built as                                                                                                             |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Header "INKSLATE / LIBRARY", bare search, no menu               | "INKED / LIBRARY" (`AppHeader compact`)                                                                              |
+| "ARCHIVE_ID #892-C"                                             | The first characters of the id the note will really be saved under                                                   |
+| Top-right "SAVE NOTE" pill and "SAVE & INDEX NOTE"              | Both save; both stay disabled until a category is chosen                                                             |
+| "CONFIDENCE: 98.4%"                                             | Real % for on-device text; "CLOUD TEXT" for cloud text                                                               |
+| Category subtitle and "14 NOTES"                                | Real subtitle (optional when creating a category) and real note count                                                |
+| "ARCHIVAL PLATE 01 / Ink-Index Matrix / Nook sync" + desk photo | Same card with the user's own scanned page as the picture; text says "Stored on this phone" (no Nook feature exists) |
+| "Auto-generate AI executive summary" (shown ticked)             | Shown unticked with a "Soon" tag; pressing says "Coming soon"                                                        |
+| "Pin to Home Screen container" ("tactile carousel")             | Works as "pin to the top of the Notes list"; description reworded to say that                                        |
+| Footer "E-PAPER MODE READY"                                     | "INKED ARCHIVAL LEDGER • STORED ON THIS PHONE" (no e-paper feature)                                                  |
+| Bottom tab bar with Library highlighted                         | Not shown: Editor and Filing are full-screen steps of Capture. **Owner to decide.**                                  |
+| "Discard" (not in the design)                                   | Removed from this screen; Discard / Retake stays on the Editor                                                       |

@@ -63,6 +63,20 @@ describe('saveNote', () => {
     expect(await notes.list()).toHaveLength(1);
   });
 
+  it('uses the id it is given instead of generating one', async () => {
+    const { repositories, category } = await setup();
+
+    const result = await saveNote(repositories, draft, {
+      id: 'chosen-id',
+      categoryId: category.id,
+      tags: [],
+      pinned: false,
+    });
+
+    expect(mockPersist).toHaveBeenCalledWith('user-1', 'chosen-id', 'file:///cache/scan.jpg');
+    expect(result).toMatchObject({ ok: true, note: { id: 'chosen-id' } });
+  });
+
   it('saves nothing when the image cannot be copied', async () => {
     const { repositories, category, notes } = await setup();
     mockPersist.mockRejectedValue(new Error('disk full'));

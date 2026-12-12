@@ -10,6 +10,8 @@ export type SaveFailure = 'unknown_category' | 'empty_text' | 'image_failed' | '
 export type SaveResult = { ok: true; note: Note } | { ok: false; failure: SaveFailure };
 
 export type SaveOptions = {
+  /** Id to save the note under. The Filing screen shows it as the archive id. */
+  id?: string;
   categoryId: string;
   tags: readonly string[];
   pinned: boolean;
@@ -25,7 +27,7 @@ export async function saveNote(
   draft: FilingDraft,
   options: SaveOptions,
 ): Promise<SaveResult> {
-  const id = randomUUID();
+  const id = options.id ?? randomUUID();
 
   let imageUri: string;
   try {
