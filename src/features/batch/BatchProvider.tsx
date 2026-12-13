@@ -24,7 +24,7 @@ type BatchContextValue = {
   movePage: (from: number, to: number) => void;
   clear: () => void;
   editText: (id: string, text: string) => void;
-  useCloudText: (id: string) => void;
+  applyCloudText: (id: string) => void;
   retryCloud: (id: string) => void;
   setMemo: (id: string, memo: string) => void;
 };
@@ -112,7 +112,7 @@ export function BatchProvider({ children }: { children: ReactNode }) {
       movePage: (from, to) => dispatch({ type: 'move', from, to }),
       clear: () => dispatch({ type: 'clear' }),
       editText: (id, text) => dispatch({ type: 'draft', id, action: { type: 'edit', text } }),
-      useCloudText: (id) => dispatch({ type: 'draft', id, action: { type: 'useCloudText' } }),
+      applyCloudText: (id) => dispatch({ type: 'draft', id, action: { type: 'useCloudText' } }),
       retryCloud: (id) => dispatch({ type: 'retryCloud', id }),
       setMemo: (id, memo) => dispatch({ type: 'memo', id, memo }),
     }),

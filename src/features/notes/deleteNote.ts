@@ -3,7 +3,7 @@ import type { Note } from '@/db/noteRepository';
 import { removePageImage } from '@/features/capture/pageImageStorage';
 
 /**
- * Deletes a note and then its page image. Returns false if the note could not be deleted.
+ * Deletes a note and then its page images. Returns false if the note could not be deleted.
  * A leftover image file is only wasted space, so a failure to remove it is not an error.
  */
 export async function deleteNote(repositories: Repositories, note: Note): Promise<boolean> {
@@ -12,6 +12,7 @@ export async function deleteNote(repositories: Repositories, note: Note): Promis
   } catch {
     return false;
   }
-  if (note.imageUri) removePageImage(note.imageUri);
+  const uris = new Set([...note.pages.map((page) => page.imageUri), note.imageUri]);
+  for (const uri of uris) if (uri) removePageImage(uri);
   return true;
 }

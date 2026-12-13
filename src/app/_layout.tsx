@@ -7,6 +7,7 @@ import { ConfigError, getEnv } from '@/config/env';
 import { ConfigErrorScreen } from '@/config/ConfigErrorScreen';
 import { DatabaseProvider } from '@/db/DatabaseProvider';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { BatchProvider } from '@/features/batch/BatchProvider';
 import { FilingDraftProvider } from '@/features/editor/FilingDraftProvider';
 import { colors } from '@/theme';
 
@@ -54,6 +55,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="ocr-lab" />
+        <Stack.Screen name="batch" />
         <Stack.Screen name="editor" />
         <Stack.Screen name="filing" />
         <Stack.Screen name="note/[id]" />
@@ -80,9 +82,11 @@ export default function RootLayout() {
       ) : (
         <AuthProvider>
           <DatabaseProvider>
-            <FilingDraftProvider>
-              <RootNavigator />
-            </FilingDraftProvider>
+            <BatchProvider>
+              <FilingDraftProvider>
+                <RootNavigator />
+              </FilingDraftProvider>
+            </BatchProvider>
           </DatabaseProvider>
         </AuthProvider>
       )}

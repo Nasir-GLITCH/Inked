@@ -15,11 +15,12 @@ function extensionOf(uri: string): string {
 export async function persistPageImage(
   userId: string,
   noteId: string,
+  pageIndex: number,
   sourceUri: string,
 ): Promise<string> {
   const directory = new Directory(Paths.document, 'pages', userId);
   directory.create({ intermediates: true, idempotent: true });
-  const destination = new File(directory, `${noteId}.${extensionOf(sourceUri)}`);
+  const destination = new File(directory, `${noteId}-${pageIndex + 1}.${extensionOf(sourceUri)}`);
   await new File(sourceUri).copy(destination);
   return destination.uri;
 }

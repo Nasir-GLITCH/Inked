@@ -2,17 +2,20 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 
 import type { DraftEngine } from './draftReducer';
 
-/** A proofread page waiting to be filed (given a category and tags) and saved. */
-export type FilingDraft = {
+/** One proofread page of a draft. */
+export type FilingDraftPage = {
   imageUri: string;
   text: string;
-  memo: string;
   engine: DraftEngine;
   /** 0 to 1, only for on-device text. */
   confidence: number | null;
-  /** Dimensions of the page image, when known, for display. */
-  imageWidth: number | null;
-  imageHeight: number | null;
+};
+
+/** The proofread pages waiting to be filed (given a category and tags) and saved as one note. */
+export type FilingDraft = {
+  /** In reading order; at least one. */
+  pages: FilingDraftPage[];
+  memo: string;
 };
 
 type FilingDraftContextValue = {

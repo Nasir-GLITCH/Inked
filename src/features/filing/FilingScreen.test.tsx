@@ -25,6 +25,9 @@ jest.mock('@/db/DatabaseProvider', () => ({ useDatabase: () => mockDatabase }));
 jest.mock('@/features/editor/FilingDraftProvider', () => ({
   useFilingDraft: () => ({ draft: mockDraft, setDraft: mockSetDraft }),
 }));
+jest.mock('@/features/batch/BatchProvider', () => ({
+  useBatch: () => ({ clear: mockClearBatch }),
+}));
 jest.mock('@/features/profile/ProfileButton', () => ({ ProfileButton: () => null }));
 jest.mock('@/features/profile/useProfile', () => ({
   useProfile: () => ({ state: { status: 'loading' } }),
@@ -35,14 +38,17 @@ jest.mock('./saveNote', () => ({
 }));
 
 const cloudDraft: FilingDraft = {
-  imageUri: 'file:///cache/scan.jpg',
-  text: 'Hello filed world',
+  pages: [
+    {
+      imageUri: 'file:///cache/scan.jpg',
+      text: 'Hello filed world',
+      engine: 'cloud' as const,
+      confidence: null,
+    },
+  ],
   memo: '',
-  engine: 'cloud',
-  confidence: null,
-  imageWidth: null,
-  imageHeight: null,
 };
+const mockClearBatch = jest.fn();
 
 async function setup(
   draft: FilingDraft | null = cloudDraft,
@@ -89,7 +95,10 @@ describe('FilingScreen', () => {
   });
 
   it('shows the real confidence for on-device text', async () => {
-    await setup({ ...cloudDraft, engine: 'on_device', confidence: 0.838 });
+    await setup({
+      ...cloudDraft,
+      pages: [{ imageUri: 'file:///a.jpg', text: 'Hello', engine: 'on_device', confidence: 0.838 }],
+    });
     await render(<FilingScreen />);
     expect(screen.getByText('CONFIDENCE: 83.8%')).toBeOnTheScreen();
   });
@@ -136,6 +145,22 @@ describe('FilingScreen', () => {
       }),
     );
     expect(mockSetDraft).toHaveBeenCalledWith(null);
+    expect(mockClearBatch).toHaveBeenCalled();
+  });
+
+  it('combines the pages of a multi-page draft into one excerpt', async () => {
+    await setup({
+      memo: '',
+      pages: [
+        { imageUri: 'file:///a.jpg', text: 'First page text', engine: 'cloud', confidence: null },
+        { imageUri: 'file:///b.jpg', text: 'Second page text', engine: 'cloud', confidence: null },
+      ],
+    });
+    await render(<FilingScreen />);
+
+    expect(await screen.findByText(/First page text Second page text/)).toBeOnTheScreen();
+    expect(screen.getByText('2 pages • Stored on this phone')).toBeOnTheScreen();
+    expect(screen.getByText(/6 words/)).toBeOnTheScreen();
   });
 
   it('saves from the top Save note button too', async () => {

@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { useBatch } from '@/features/batch/BatchProvider';
 import { countWords } from '@/features/ocr/confidence';
 import { cloudFailureMessage } from '@/features/ocr/cloudOcrService';
 import { ProfileButton } from '@/features/profile/ProfileButton';
@@ -28,7 +30,6 @@ import { draftConfidence, isDraftBusy } from './draftReducer';
 import { useFilingDraft } from './FilingDraftProvider';
 import { PageOverlay } from './PageOverlay';
 import { fixLigatures, trimSpaces } from './textTools';
-import { useTranscriptionDraft } from './useTranscriptionDraft';
 
 type View_ = 'text' | 'overlay';
 
@@ -37,13 +38,42 @@ const VIEW_OPTIONS = [
   { value: 'overlay', label: 'Image Overlay' },
 ] as const;
 
-/** Proofread the text of one captured page, then continue to filing. */
-export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
+/** Joins the index notes typed for each page into the note's single memo. */
+function combinedMemo(memos: readonly string[]): string {
+  return memos
+    .map((memo) => memo.trim())
+    .filter((memo) => memo !== '')
+    .join('\n');
+}
+
+/**
+ * Proofread the text of one page of the batch, then continue to the next page, or to
+ * filing after the last one.
+ */
+export function TranscriptionEditorScreen({ pageId }: { pageId: string }) {
   const router = useRouter();
   const { setDraft } = useFilingDraft();
-  const { state, edit, applyCloudText, retryCloud } = useTranscriptionDraft(imageUri);
+  const batch = useBatch();
   const [view, setView] = useState<View_>('text');
-  const [memo, setMemo] = useState('');
+
+  const pageIndex = batch.pages.findIndex((candidate) => candidate.id === pageId);
+  const page = batch.pages[pageIndex];
+  if (!page) {
+    return (
+      <EmptyState
+        icon="error-outline"
+        title="Page not found"
+        message="This page is no longer in your batch. Go back and capture it again."
+        action={{ label: 'Go back', onPress: () => router.back() }}
+      />
+    );
+  }
+
+  const imageUri = page.imageUri;
+  const state = page.draft;
+  const memo = page.memo;
+  const nextPage = batch.pages[pageIndex + 1];
+  const edit = (text: string) => batch.editText(pageId, text);
 
   const recognition = state.onDevice.status === 'done' ? state.onDevice.recognition : null;
   const busy = isDraftBusy(state);
@@ -90,15 +120,19 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
   }
 
   function confirm() {
-    setDraft({
-      imageUri,
-      text: state.text.trim(),
-      memo: memo.trim(),
-      engine: state.baseEngine ?? 'on_device',
-      confidence,
-      imageWidth: recognition?.imageWidth ?? null,
-      imageHeight: recognition?.imageHeight ?? null,
-    });
+    if (nextPage) {
+      router.push({ pathname: '/editor', params: { pageId: nextPage.id } });
+      return;
+    }
+    const pages = batch.pages
+      .filter((candidate) => candidate.draft.text.trim() !== '')
+      .map((candidate) => ({
+        imageUri: candidate.imageUri,
+        text: candidate.draft.text.trim(),
+        engine: candidate.draft.baseEngine ?? ('on_device' as const),
+        confidence: draftConfidence(candidate.draft),
+      }));
+    setDraft({ pages, memo: combinedMemo(batch.pages.map((candidate) => candidate.memo)) });
     router.push('/filing');
   }
 
@@ -106,7 +140,7 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
     <SafeAreaView style={styles.root}>
       <BackHeader
         title="Transcription Editor"
-        subtitle="Page capture"
+        subtitle={`Page ${pageIndex + 1} of ${batch.pages.length}`}
         onBack={leave}
         right={<ProfileButton />}
       />
@@ -181,7 +215,7 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Retry cloud reading"
-                  onPress={retryCloud}
+                  onPress={() => batch.retryCloud(pageId)}
                   style={styles.inlineAction}>
                   <Text variant="bodyStrong">Retry</Text>
                 </Pressable>
@@ -196,7 +230,7 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Use cloud text"
-                  onPress={applyCloudText}
+                  onPress={() => batch.applyCloudText(pageId)}
                   style={styles.inlineAction}>
                   <Text variant="bodyStrong">Use cloud text</Text>
                 </Pressable>
@@ -266,7 +300,7 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
               <TextInput
                 accessibilityLabel="Index tag or metadata notes"
                 value={memo}
-                onChangeText={setMemo}
+                onChangeText={(value) => batch.setMemo(pageId, value)}
                 placeholder="Add index tag or metadata notes..."
                 placeholderTextColor={colors.textMuted}
                 maxLength={200}
@@ -284,7 +318,7 @@ export function TranscriptionEditorScreen({ imageUri }: { imageUri: string }) {
               onPress={leave}
             />
             <Button
-              label="Confirm & assign category"
+              label={nextPage ? 'Confirm & next page' : 'Confirm & assign category'}
               trailingIcon="arrow-forward"
               disabled={!hasText}
               accessibilityHint={hasText ? undefined : 'Enter or recognize some text first'}

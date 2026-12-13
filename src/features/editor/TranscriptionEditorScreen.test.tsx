@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { BatchProvider, useBatch } from '@/features/batch/BatchProvider';
 import { makeRecognition } from '@/features/ocr/fixtures';
 
 import { TranscriptionEditorScreen } from './TranscriptionEditorScreen';
@@ -38,12 +40,26 @@ const deviceRecognition = makeRecognition([
   { text: 'second   line', confidence: 0.9 },
 ]);
 
-async function renderEditor() {
+/** Puts the given images in the batch, then shows the editor for the first of them. */
+function Harness({ uris, pageId }: { uris: string[]; pageId: string }) {
+  const { pages, addImages } = useBatch();
+  useEffect(() => {
+    addImages(uris);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed the batch once
+  }, []);
+  return pages.length > 0 ? <TranscriptionEditorScreen pageId={pageId} /> : null;
+}
+
+async function renderEditor(uris: string[] = ['file:///page.jpg']) {
   const device = deferred<unknown>();
   const cloud = deferred<unknown>();
   mockRecognize.mockReturnValue(device.promise);
   mockCloud.mockReturnValue(cloud.promise);
-  await render(<TranscriptionEditorScreen imageUri="file:///page.jpg" />);
+  await render(
+    <BatchProvider>
+      <Harness uris={uris} pageId="page-1" />
+    </BatchProvider>,
+  );
   return {
     device: (value: unknown) => act(async () => device.resolve(value)),
     cloud: (value: unknown) => act(async () => cloud.resolve(value)),
@@ -133,13 +149,15 @@ describe('TranscriptionEditorScreen', () => {
     await user.press(screen.getByRole('button', { name: 'Confirm & assign category' }));
 
     expect(mockSetDraft).toHaveBeenCalledWith({
-      imageUri: 'file:///page.jpg',
-      text: 'On device ﬁrst line\nsecond   line',
+      pages: [
+        {
+          imageUri: 'file:///page.jpg',
+          text: 'On device ﬁrst line\nsecond   line',
+          engine: 'on_device',
+          confidence: expect.closeTo(0.838, 2),
+        },
+      ],
       memo: 'from 1890 ed.',
-      engine: 'on_device',
-      confidence: expect.closeTo(0.838, 2),
-      imageWidth: 1000,
-      imageHeight: 1400,
     });
     expect(mockPush).toHaveBeenCalledWith('/filing');
   });
@@ -191,5 +209,28 @@ describe('TranscriptionEditorScreen', () => {
     expect(
       screen.getByText(/1 outlined with a dashed amber box may need checking/),
     ).toBeOnTheScreen();
+  });
+
+  it('moves to the next page before filing, and shows which page this is', async () => {
+    const engines = await renderEditor(['file:///one.jpg', 'file:///two.jpg']);
+    await engines.device({ ok: true, recognition: deviceRecognition });
+    const user = userEvent.setup();
+
+    expect(screen.getByText('Page 1 of 2')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Confirm & next page' }));
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/editor', params: { pageId: 'page-2' } });
+    expect(mockSetDraft).not.toHaveBeenCalled();
+  });
+
+  it('shows a message when the page is not in the batch', async () => {
+    mockRecognize.mockReturnValue(new Promise(() => {}));
+    mockCloud.mockReturnValue(new Promise(() => {}));
+    await render(
+      <BatchProvider>
+        <Harness uris={['file:///a.jpg']} pageId="page-99" />
+      </BatchProvider>,
+    );
+    expect(screen.getByText('Page not found')).toBeOnTheScreen();
   });
 });

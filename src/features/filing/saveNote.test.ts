@@ -16,13 +16,10 @@ jest.mock('@/features/capture/pageImageStorage', () => ({
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'generated-id' }));
 
 const draft: FilingDraft = {
-  imageUri: 'file:///cache/scan.jpg',
-  text: 'Filed text',
+  pages: [
+    { imageUri: 'file:///cache/scan.jpg', text: 'Filed text', engine: 'cloud', confidence: null },
+  ],
   memo: 'a memo',
-  engine: 'cloud',
-  confidence: null,
-  imageWidth: null,
-  imageHeight: null,
 };
 
 async function setup() {
@@ -49,7 +46,7 @@ describe('saveNote', () => {
       pinned: true,
     });
 
-    expect(mockPersist).toHaveBeenCalledWith('user-1', 'generated-id', 'file:///cache/scan.jpg');
+    expect(mockPersist).toHaveBeenCalledWith('user-1', 'generated-id', 0, 'file:///cache/scan.jpg');
     expect(result).toMatchObject({
       ok: true,
       note: {
@@ -73,7 +70,7 @@ describe('saveNote', () => {
       pinned: false,
     });
 
-    expect(mockPersist).toHaveBeenCalledWith('user-1', 'chosen-id', 'file:///cache/scan.jpg');
+    expect(mockPersist).toHaveBeenCalledWith('user-1', 'chosen-id', 0, 'file:///cache/scan.jpg');
     expect(result).toMatchObject({ ok: true, note: { id: 'chosen-id' } });
   });
 
@@ -98,6 +95,55 @@ describe('saveNote', () => {
 
     expect(result).toEqual({ ok: false, failure: 'unknown_category' });
     expect(mockRemove).toHaveBeenCalledWith('file:///docs/pages/user-1/generated-id.jpg');
+  });
+
+  it('saves every page of a multi-page draft as one note', async () => {
+    const { repositories, category } = await setup();
+    mockPersist.mockImplementation(
+      async (_user: string, id: string, index: number) => `file:///docs/${id}-${index + 1}.jpg`,
+    );
+    const multi: FilingDraft = {
+      memo: '',
+      pages: [
+        { imageUri: 'file:///a.jpg', text: 'First page', engine: 'on_device', confidence: 0.9 },
+        { imageUri: 'file:///b.jpg', text: 'Second page', engine: 'cloud', confidence: null },
+      ],
+    };
+
+    const result = await saveNote(repositories, multi, {
+      categoryId: category.id,
+      tags: [],
+      pinned: false,
+    });
+
+    expect(result.ok && result.note.body).toBe('First page\n\nSecond page');
+    expect(result.ok && result.note.engine).toBe('cloud');
+    expect(result.ok && result.note.imageUri).toBe('file:///docs/generated-id-1.jpg');
+    expect(result.ok && result.note.pages.map((page) => page.imageUri)).toEqual([
+      'file:///docs/generated-id-1.jpg',
+      'file:///docs/generated-id-2.jpg',
+    ]);
+  });
+
+  it('removes already-copied images when a later page cannot be copied', async () => {
+    const { repositories, category } = await setup();
+    mockPersist.mockResolvedValueOnce('file:///docs/one.jpg').mockRejectedValueOnce(new Error('x'));
+    const multi: FilingDraft = {
+      memo: '',
+      pages: [
+        { imageUri: 'file:///a.jpg', text: 'A', engine: 'cloud', confidence: null },
+        { imageUri: 'file:///b.jpg', text: 'B', engine: 'cloud', confidence: null },
+      ],
+    };
+
+    const result = await saveNote(repositories, multi, {
+      categoryId: category.id,
+      tags: [],
+      pinned: false,
+    });
+
+    expect(result).toEqual({ ok: false, failure: 'image_failed' });
+    expect(mockRemove).toHaveBeenCalledWith('file:///docs/one.jpg');
   });
 
   it('has a message for every failure', () => {

@@ -27,6 +27,8 @@ import {
 } from '@/db/categoryRepository';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { MAX_TAGS_PER_NOTE, normalizeTag, normalizeTags } from '@/db/tags';
+import { useBatch } from '@/features/batch/BatchProvider';
+import { draftConfidence, draftEngine, draftText } from '@/features/editor/filingDraft';
 import { useFilingDraft } from '@/features/editor/FilingDraftProvider';
 import { countWords } from '@/features/ocr/confidence';
 import { formatNoteDate, formatNoteTime } from '@/features/notes/format';
@@ -47,6 +49,7 @@ export function FilingScreen() {
   const router = useRouter();
   const database = useDatabase();
   const { draft, setDraft } = useFilingDraft();
+  const batch = useBatch();
   const { state, reload } = useCategories();
 
   const [noteId] = useState(() => randomUUID());
@@ -73,15 +76,18 @@ export function FilingScreen() {
     );
   }
 
+  const text = draftText(draft);
+  const confidence = draftConfidence(draft);
   const badge =
-    draft.engine === 'cloud'
+    draftEngine(draft) === 'cloud'
       ? 'CLOUD TEXT'
-      : draft.confidence === null
+      : confidence === null
         ? 'ON-DEVICE'
-        : `CONFIDENCE: ${(draft.confidence * 100).toFixed(1)}%`;
+        : `CONFIDENCE: ${(confidence * 100).toFixed(1)}%`;
+  const pageCount = draft.pages.length;
   const categories: Category[] = state.status === 'ready' ? state.categories : [];
   const canSave = selectedId !== null && database.status === 'ready' && !saving;
-  const excerpt = draft.text.replace(/\s+/g, ' ').trim();
+  const excerpt = text.replace(/\s+/g, ' ').trim();
 
   async function createCategory() {
     if (database.status !== 'ready') return;
@@ -136,6 +142,7 @@ export function FilingScreen() {
       return;
     }
     setDraft(null);
+    batch.clear();
     router.dismissTo('/');
   }
 
@@ -201,7 +208,7 @@ export function FilingScreen() {
             </Text>
             <View style={styles.cardBottom}>
               <Text variant="caption" color="textSecondary" style={styles.micro}>
-                {`${countWords(draft.text).toLocaleString()} words  •  ${draft.text.length.toLocaleString()} chars`}
+                {`${countWords(text).toLocaleString()} words  •  ${text.length.toLocaleString()} chars`}
               </Text>
               <View style={styles.pill}>
                 <Text variant="caption" style={styles.micro}>
@@ -363,12 +370,14 @@ export function FilingScreen() {
               </View>
               <Text variant="heading">Ink-Index Matrix</Text>
               <Text variant="caption" color="textSecondary">
-                Stored on this phone
+                {pageCount > 1
+                  ? `${pageCount} pages • Stored on this phone`
+                  : 'Stored on this phone'}
               </Text>
             </View>
             <View style={styles.plateImageBox}>
               <Image
-                source={{ uri: draft.imageUri }}
+                source={{ uri: draft.pages[0]?.imageUri }}
                 style={StyleSheet.absoluteFill}
                 contentFit="cover"
                 accessibilityLabel="Scanned page"

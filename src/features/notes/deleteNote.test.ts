@@ -38,6 +38,25 @@ describe('deleteNote', () => {
     expect(mockRemoveImage).toHaveBeenCalledWith('file:///img.jpg');
   });
 
+  it('removes the image of every page', async () => {
+    const { repositories, notes } = await setup();
+    const multi = await notes.create({
+      categoryId: (await repositories.categories.list())[0]!.id,
+      body: 'x',
+      engine: 'cloud',
+      confidence: null,
+      imageUri: 'file:///p1.jpg',
+      pages: [
+        { imageUri: 'file:///p1.jpg', text: 'a', engine: 'cloud', confidence: null },
+        { imageUri: 'file:///p2.jpg', text: 'b', engine: 'cloud', confidence: null },
+      ],
+    });
+    await deleteNote(repositories, multi);
+    expect(mockRemoveImage).toHaveBeenCalledWith('file:///p1.jpg');
+    expect(mockRemoveImage).toHaveBeenCalledWith('file:///p2.jpg');
+    expect(mockRemoveImage).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the image when the note cannot be deleted', async () => {
     const { repositories, note } = await setup();
     const failing = {

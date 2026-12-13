@@ -45,17 +45,17 @@ describe('persistPageImage', () => {
     mockCreate.mockReset();
   });
 
-  it('copies the page into a per-user folder named after the note', async () => {
-    const uri = await persistPageImage('user-1', 'note-9', 'file:///cache/scan.PNG');
+  it('copies the page into a per-user folder named after the note and page', async () => {
+    const uri = await persistPageImage('user-1', 'note-9', 0, 'file:///cache/scan.PNG');
 
     expect(mockCreate).toHaveBeenCalledWith({ intermediates: true, idempotent: true });
     expect(mockCopy).toHaveBeenCalledWith('file:///cache/scan.PNG', expect.anything());
-    expect(uri).toBe('dir:pages/user-1/note-9.png');
+    expect(uri).toBe('dir:pages/user-1/note-9-1.png');
   });
 
   it('defaults to jpg for unknown extensions', async () => {
-    const uri = await persistPageImage('u', 'n', 'content://media/external/images/42');
-    expect(uri.endsWith('/n.jpg')).toBe(true);
+    const uri = await persistPageImage('u', 'n', 2, 'content://media/external/images/42');
+    expect(uri.endsWith('/n-3.jpg')).toBe(true);
   });
 });
 

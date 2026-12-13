@@ -4,8 +4,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { TranscriptionEditorScreen } from '@/features/editor/TranscriptionEditorScreen';
 
 export default function EditorRoute() {
-  const { imageUri } = useLocalSearchParams<{ imageUri?: string }>();
-  if (!imageUri) {
+  const { pageId } = useLocalSearchParams<{ pageId?: string }>();
+  if (!pageId) {
     return (
       <EmptyState
         icon="error-outline"
@@ -14,5 +14,5 @@ export default function EditorRoute() {
       />
     );
   }
-  return <TranscriptionEditorScreen imageUri={imageUri} />;
+  return <TranscriptionEditorScreen pageId={pageId} />;
 }

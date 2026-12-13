@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { NoteError, type Note } from '@/db/noteRepository';
 import type { Repositories } from '@/db/DatabaseProvider';
 import { persistPageImage, removePageImage } from '@/features/capture/pageImageStorage';
+import { draftConfidence, draftEngine, draftText } from '@/features/editor/filingDraft';
 import type { FilingDraft } from '@/features/editor/FilingDraftProvider';
 
 export type SaveFailure = 'unknown_category' | 'empty_text' | 'image_failed' | 'failed';
@@ -18,7 +19,7 @@ export type SaveOptions = {
 };
 
 /**
- * Saves a filed page: copies its image into app storage, then writes the note. If the
+ * Saves a filed page: copies its page images into app storage, then writes the note. If the
  * database write fails, the copied image is removed again so nothing is left behind.
  * Never throws.
  */
@@ -29,10 +30,13 @@ export async function saveNote(
 ): Promise<SaveResult> {
   const id = options.id ?? randomUUID();
 
-  let imageUri: string;
+  const storedUris: string[] = [];
   try {
-    imageUri = await persistPageImage(repositories.userId, id, draft.imageUri);
+    for (const [index, page] of draft.pages.entries()) {
+      storedUris.push(await persistPageImage(repositories.userId, id, index, page.imageUri));
+    }
   } catch {
+    for (const uri of storedUris) removePageImage(uri);
     return { ok: false, failure: 'image_failed' };
   }
 
@@ -40,17 +44,23 @@ export async function saveNote(
     const note = await repositories.notes.create({
       id,
       categoryId: options.categoryId,
-      body: draft.text,
+      body: draftText(draft),
       memo: draft.memo,
-      engine: draft.engine,
-      confidence: draft.confidence,
-      imageUri,
+      engine: draftEngine(draft),
+      confidence: draftConfidence(draft),
+      imageUri: storedUris[0] ?? null,
+      pages: draft.pages.map((page, index) => ({
+        imageUri: storedUris[index] ?? page.imageUri,
+        text: page.text.trim(),
+        engine: page.engine,
+        confidence: page.confidence,
+      })),
       pinned: options.pinned,
       tags: options.tags,
     });
     return { ok: true, note };
   } catch (error) {
-    removePageImage(imageUri);
+    for (const uri of storedUris) removePageImage(uri);
     if (error instanceof NoteError) {
       return { ok: false, failure: error.code === 'empty_body' ? 'empty_text' : error.code };
     }
