@@ -15,8 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/layout/BackHeader';
-import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { showComingSoon } from '@/components/ui/comingSoon';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -142,7 +142,18 @@ export function TranscriptionEditorScreen({ pageId }: { pageId: string }) {
         title="Transcription Editor"
         subtitle={`Page ${pageIndex + 1} of ${batch.pages.length}`}
         onBack={leave}
-        right={<ProfileButton />}
+        right={
+          <View style={styles.headerRight}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Editor settings"
+              onPress={() => showComingSoon('Editor settings')}
+              style={styles.iconButton}>
+              <Icon name="tune" size={22} color="textSecondary" />
+            </Pressable>
+            <ProfileButton />
+          </View>
+        }
       />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -158,19 +169,28 @@ export function TranscriptionEditorScreen({ pageId }: { pageId: string }) {
               contentFit="cover"
               accessibilityLabel="Captured page"
             />
-            {recognition && recognition.imageWidth > 0 ? (
-              <View style={[styles.badge, styles.badgeLeft]}>
-                <Text variant="caption">{`${recognition.imageWidth}x${recognition.imageHeight}`}</Text>
-              </View>
-            ) : null}
-            {badge ? (
-              <View style={[styles.badge, styles.badgeRight]}>
-                <Text variant="caption">{badge}</Text>
-              </View>
-            ) : null}
+            <View style={styles.pageChip}>
+              <View style={styles.dot} />
+              <Text variant="caption">{`PAGE ${pageIndex + 1} OF ${batch.pages.length}`}</Text>
+            </View>
+            <View style={[styles.corner, styles.cornerTopRight]} />
+            <View style={[styles.corner, styles.cornerBottomLeft]} />
+            <View style={styles.badgeGroup}>
+              {recognition && recognition.imageWidth > 0 ? (
+                <View style={styles.badge}>
+                  <Text variant="caption">{`${recognition.imageWidth}×${recognition.imageHeight}`}</Text>
+                </View>
+              ) : null}
+              {badge ? (
+                <View style={[styles.badge, styles.badgeStrong]}>
+                  <Text variant="caption">{badge}</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
 
           <View style={styles.panel}>
+            <View style={styles.handle} />
             <View style={styles.panelHeader}>
               <View style={styles.flex}>
                 <Text variant="overline" color="textSecondary">
@@ -293,6 +313,15 @@ export function TranscriptionEditorScreen({ pageId }: { pageId: string }) {
                 style={styles.toolChip}>
                 <Text variant="bodySmall">Trim Spaces</Text>
               </Pressable>
+              <View
+                style={styles.localOnly}
+                accessible
+                accessibilityLabel="Stored on this phone only">
+                <Icon name="cloud-off" size={16} color="textMuted" />
+                <Text variant="caption" color="textMuted">
+                  Local only
+                </Text>
+              </View>
             </View>
 
             <View style={styles.memoRow}>
@@ -311,19 +340,39 @@ export function TranscriptionEditorScreen({ pageId }: { pageId: string }) {
           </View>
 
           <View style={styles.actions}>
-            <Button
-              label="Discard / Retake"
-              variant="secondary"
-              leadingIcon="refresh"
-              onPress={leave}
-            />
-            <Button
-              label={nextPage ? 'Confirm & next page' : 'Confirm & assign category'}
-              trailingIcon="arrow-forward"
-              disabled={!hasText}
+            <View style={styles.actionRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Discard / Retake"
+                onPress={leave}
+                style={[styles.secondaryAction, styles.flex]}>
+                <Icon name="refresh" size={18} />
+                <Text variant="bodyStrong">Discard / Retake</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Quick markup. Coming soon."
+                onPress={() => showComingSoon('Quick markup')}
+                style={[styles.secondaryAction, styles.flex]}>
+                <Icon name="edit" size={18} color="textSecondary" />
+                <Text variant="bodyStrong" color="textSecondary">
+                  Quick Markup
+                </Text>
+              </Pressable>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={nextPage ? 'Confirm & next page' : 'Confirm & assign category'}
+              accessibilityState={{ disabled: !hasText }}
               accessibilityHint={hasText ? undefined : 'Enter or recognize some text first'}
+              disabled={!hasText}
               onPress={confirm}
-            />
+              style={[styles.confirm, !hasText && styles.confirmDisabled]}>
+              <Text variant="bodyStrong" color="onPrimary" style={styles.confirmText}>
+                {nextPage ? 'Confirm & next page' : 'Confirm & assign category'}
+              </Text>
+              <Icon name="arrow-forward" size={20} color="onPrimary" />
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -336,27 +385,100 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   preview: {
-    height: 180,
+    height: 210,
     borderRadius: radii.lg,
     overflow: 'hidden',
     backgroundColor: colors.surfaceInput,
   },
-  badge: {
+  pageChip: {
     position: 'absolute',
-    bottom: spacing.sm,
+    top: spacing.md,
+    left: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     backgroundColor: colors.overlay,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  badgeLeft: { left: spacing.sm },
-  badgeRight: { right: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text },
+  corner: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderColor: colors.text,
+  },
+  cornerTopRight: { top: spacing.md, right: spacing.md, borderTopWidth: 2, borderRightWidth: 2 },
+  cornerBottomLeft: {
+    bottom: spacing.md,
+    left: spacing.md,
+    borderBottomWidth: 2,
+    borderLeftWidth: 2,
+  },
+  badgeGroup: {
+    position: 'absolute',
+    bottom: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  badge: {
+    backgroundColor: colors.overlay,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  badgeStrong: { backgroundColor: colors.background },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  iconButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   panel: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.lg,
   },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+  },
+  localOnly: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  actionRow: { flexDirection: 'row', gap: spacing.md },
+  secondaryAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  confirm: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
+  },
+  confirmDisabled: { opacity: 0.4 },
+  confirmText: { textTransform: 'uppercase', letterSpacing: 0.5 },
   panelHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   chip: {
     flexDirection: 'row',

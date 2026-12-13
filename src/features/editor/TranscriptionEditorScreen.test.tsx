@@ -82,7 +82,7 @@ describe('TranscriptionEditorScreen', () => {
     await engines.device({ ok: true, recognition: deviceRecognition });
     expect(screen.getByLabelText('Transcription text')).toHaveDisplayValue(/On device/);
     expect(screen.getByText('83.8% CONF')).toBeOnTheScreen();
-    expect(screen.getByText('1000x1400')).toBeOnTheScreen();
+    expect(screen.getByText('1000×1400')).toBeOnTheScreen();
     expect(screen.getByText('Improving the text with cloud reading…')).toBeOnTheScreen();
 
     await engines.cloud({
@@ -232,5 +232,16 @@ describe('TranscriptionEditorScreen', () => {
       </BatchProvider>,
     );
     expect(screen.getByText('Page not found')).toBeOnTheScreen();
+  });
+
+  it('marks unfinished extras as coming soon and says the text stays on the phone', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const engines = await renderEditor();
+    await engines.device({ ok: true, recognition: deviceRecognition });
+    const user = userEvent.setup();
+
+    expect(screen.getByText('Local only')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Quick markup. Coming soon.' }));
+    expect(alert).toHaveBeenCalledWith('Coming soon', expect.stringContaining('Quick markup'));
   });
 });
