@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
@@ -9,44 +8,36 @@ import { Text } from '@/components/ui/Text';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { colors, radii, spacing } from '@/theme';
 
-import { scanFailureMessage, scanPages, type ScanResult } from './documentScanner';
-import { pickImages } from './imageImport';
+import { useBatch } from '@/features/batch/BatchProvider';
+import { useAddPages } from '@/features/batch/useAddPages';
 
-/** Pages per capture for now; multi-page batches come with the Batch Queue. */
-const PAGES_PER_CAPTURE = 1;
+import { scanPages, type ScanResult } from './documentScanner';
+import { pickImages } from './imageImport';
 
 export function CaptureScreen() {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const inFlight = useRef(false);
+  const { pages } = useBatch();
+  const { addFrom, busy, notice } = useAddPages();
 
-  /** Runs one capture source; ignores taps while one is already open. */
+  /** Adds the pages from one source to the batch, then shows the queue. */
   async function capture(source: (maxPages: number) => Promise<ScanResult>) {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setNotice(null);
-    try {
-      const result = await source(PAGES_PER_CAPTURE);
-      if (result.status === 'error') {
-        setNotice(scanFailureMessage(result.code));
-        return;
-      }
-      const imageUri = result.status === 'success' ? result.imageUris[0] : undefined;
-      if (imageUri) router.push({ pathname: '/editor', params: { imageUri } });
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
+    if (await addFrom(source)) router.push('/batch');
   }
 
   return (
     <Screen
       title="Capture"
-      subtitle="Scan a page and extract its text"
+      subtitle="Scan pages and extract their text"
       headerRight={<ProfileButton />}>
       <View style={styles.content}>
+        {pages.length > 0 ? (
+          <Button
+            label={`Continue batch (${pages.length} ${pages.length === 1 ? 'page' : 'pages'})`}
+            variant="secondary"
+            leadingIcon="collections"
+            onPress={() => router.push('/batch')}
+          />
+        ) : null}
         <Button
           label="Scan page"
           leadingIcon="document-scanner"

@@ -79,7 +79,9 @@ export function NoteReaderCard({ note, position, onDelete }: NoteReaderCardProps
       <View style={styles.body}>
         <View style={styles.folioRow}>
           <Text variant="overline" color="textSecondary">
-            {position ? `Note ${String(position.index + 1).padStart(2, '0')}` : 'Note'}
+            {`${position ? `Note ${String(position.index + 1).padStart(2, '0')}` : 'Note'}${
+              note.pages.length > 1 ? `  •  ${note.pages.length} pages` : ''
+            }`}
           </Text>
           {note.memo ? (
             <Text variant="overline" color="textSecondary" numberOfLines={1} style={styles.memo}>

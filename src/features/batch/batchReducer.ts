@@ -129,3 +129,6 @@ export function batchProgress(pages: readonly BatchPage[]): BatchProgress {
   const total = pages.length;
   return { total, finished, percent: total === 0 ? 0 : Math.round((finished / total) * 100) };
 }
+
+/** Pages one note can hold. Keeps memory, upload time and cloud use bounded. */
+export const MAX_BATCH_PAGES = 20;

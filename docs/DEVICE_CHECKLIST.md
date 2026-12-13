@@ -90,3 +90,11 @@ New native modules (`expo-sqlite`, `expo-image-manipulator`, `expo-crypto`), so 
 - [ ] Hardware back works at every step (Notes, Editor, Filing, Note).
 - [ ] TalkBack: category options announce name, count and checked state; badges and buttons have labels.
 - [ ] Largest system font: Filing and Editor stay usable.
+
+## Multi-page batch (ADR-019)
+- [ ] Scan 2+ pages: the Batch OCR Queue opens with a card per page and statuses update (Reading, Extracted, In queue).
+- [ ] "Add Page from Camera / Roll" adds pages after the existing ones.
+- [ ] Hold a card ~0.3 s, drag onto another slot, release: order changes; scrolling the page still works with a normal swipe.
+- [ ] Card menu: Move earlier / Move later / Remove page.
+- [ ] Review All walks Page 1..N in the editor, then Filing; saved note shows "N pages" in the reader.
+- [ ] Deleting the note removes every page image.

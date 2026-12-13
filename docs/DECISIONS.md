@@ -165,3 +165,13 @@ Filing & Taxonomy, how the design maps to real data (owner to confirm):
 | Footer "E-PAPER MODE READY"                                     | "INKED ARCHIVAL LEDGER • STORED ON THIS PHONE" (no e-paper feature)                                                  |
 | Bottom tab bar with Library highlighted                         | Not shown: Editor and Filing are full-screen steps of Capture. **Owner to decide.**                                  |
 | "Discard" (not in the design)                                   | Removed from this screen; Discard / Retake stays on the Editor                                                       |
+
+## ADR-019: Multi-page notes and the Batch OCR Queue
+
+Status: accepted (owner approval of the deviations below pending)
+
+- A note can hold up to 20 pages (`note_pages` table, migration 2; existing single-image notes are backfilled as page 1). The note body is the page texts joined by a blank line.
+- Scanning or importing adds pages to an in-memory batch (`BatchProvider`). Every page is read on the device at once and in the cloud two at a time. The user can add more pages at any time from the queue ("Add Page from Camera / Roll").
+- Review is page by page in the Transcription Editor ("Page i of N"), then one Filing step saves the whole note. Filing and the editor have no bottom tab bar, as the owner confirmed.
+- Design deviations to approve: "Auto-Deskew & Crease Fix" and "Recognition model" are shown as "Soon"; the stitch switch is locked on (the only mode); the design's "approx. 3 sec" estimate is omitted because it cannot be known; the progress bar shows real finished/total counts.
+- Reordering: hold and drag a card (PanResponder, no native module); the card's menu also has Move earlier / Move later for screen-reader users. Drag is not yet verified on a device.
