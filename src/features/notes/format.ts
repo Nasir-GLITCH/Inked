@@ -36,3 +36,20 @@ export function noteOcrBadge(note: Pick<Note, 'engine' | 'confidence'>): string 
   if (note.engine === 'cloud') return 'CLOUD TEXT';
   return note.confidence === null ? 'ON-DEVICE' : `${(note.confidence * 100).toFixed(1)}% OCR`;
 }
+
+/** Compact count for stat tiles: 950, 1.4K, 12K, 1.4M. */
+export function formatCompactCount(value: number): string {
+  if (value < 1000) return String(value);
+  const units = [
+    { size: 1_000_000, suffix: 'M' },
+    { size: 1_000, suffix: 'K' },
+  ];
+  for (const { size, suffix } of units) {
+    if (value >= size) {
+      const scaled = value / size;
+      const text = scaled >= 10 ? Math.round(scaled).toString() : scaled.toFixed(1);
+      return `${text.replace(/\.0$/, '')}${suffix}`;
+    }
+  }
+  return String(value);
+}

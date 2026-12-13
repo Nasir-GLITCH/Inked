@@ -1,4 +1,11 @@
-import { formatNoteDate, formatNoteTime, noteBadge, noteExcerpt, noteOcrBadge } from './format';
+import {
+  formatCompactCount,
+  formatNoteDate,
+  formatNoteTime,
+  noteBadge,
+  noteExcerpt,
+  noteOcrBadge,
+} from './format';
 
 describe('formatNoteDate', () => {
   it('formats a valid ISO date', () => {
@@ -55,5 +62,16 @@ describe('noteOcrBadge', () => {
   });
   it('never invents a percentage for cloud text', () => {
     expect(noteOcrBadge({ engine: 'cloud', confidence: null })).toBe('CLOUD TEXT');
+  });
+});
+
+describe('formatCompactCount', () => {
+  it('abbreviates thousands and millions', () => {
+    expect(formatCompactCount(0)).toBe('0');
+    expect(formatCompactCount(950)).toBe('950');
+    expect(formatCompactCount(1000)).toBe('1K');
+    expect(formatCompactCount(1400)).toBe('1.4K');
+    expect(formatCompactCount(12_400)).toBe('12K');
+    expect(formatCompactCount(1_400_000)).toBe('1.4M');
   });
 });
