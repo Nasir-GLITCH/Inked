@@ -103,7 +103,7 @@ export function LibraryScreen() {
               accessibilityLabel="Search folios, marginalia, keywords"
               value={search}
               onChangeText={setSearch}
-              placeholder="Search folios, marginalia, keyword"
+              placeholder="Search folios, marginalia…"
               placeholderTextColor={colors.textMuted}
               returnKeyType="search"
               maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
@@ -472,13 +472,19 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     minHeight: 52,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     backgroundColor: colors.surface,
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: spacing.sm },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.text,
+    fontSize: 14,
+    paddingVertical: spacing.sm,
+  },
   filterButton: {
     width: 52,
     height: 52,
@@ -572,7 +578,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
     backgroundColor: colors.primary,
   },
@@ -581,7 +587,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceRaised,
   },
