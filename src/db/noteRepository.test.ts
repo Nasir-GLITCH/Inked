@@ -148,4 +148,70 @@ describe('noteRepository', () => {
     ).rejects.toThrow();
     expect(await db.getAllAsync('SELECT * FROM notes')).toHaveLength(0);
   });
+
+  describe('pages', () => {
+    const pages = [
+      {
+        imageUri: 'file:///p0.jpg',
+        text: 'First page',
+        engine: 'cloud' as const,
+        confidence: null,
+      },
+      {
+        imageUri: 'file:///p1.jpg',
+        text: 'Second page',
+        engine: 'on_device' as const,
+        confidence: 0.9,
+      },
+      {
+        imageUri: 'file:///p2.jpg',
+        text: 'Third page',
+        engine: 'cloud' as const,
+        confidence: null,
+      },
+    ];
+
+    it('saves pages in order and reads them back with get and list', async () => {
+      const { notes, category } = await setup();
+      const saved = await notes.create({
+        ...base,
+        categoryId: category.id,
+        body: 'First page\n\nSecond page\n\nThird page',
+        imageUri: 'file:///p0.jpg',
+        pages,
+      });
+
+      expect(saved.pages.map((p) => [p.position, p.text])).toEqual([
+        [0, 'First page'],
+        [1, 'Second page'],
+        [2, 'Third page'],
+      ]);
+      expect(saved.pages[1]).toMatchObject({ engine: 'on_device', confidence: 0.9 });
+      const [listed] = await notes.list();
+      expect(listed?.pages).toHaveLength(3);
+    });
+
+    it('returns an empty page list for a note saved without pages', async () => {
+      const { notes, category } = await setup();
+      const saved = await notes.create({ ...base, categoryId: category.id, body: 'No images' });
+      expect(saved.pages).toEqual([]);
+    });
+
+    it('deletes the pages together with the note', async () => {
+      const { db, notes, category } = await setup();
+      const saved = await notes.create({ ...base, categoryId: category.id, body: 'x', pages });
+      await notes.remove(saved.id);
+      const rows = await db.getAllAsync('SELECT * FROM note_pages');
+      expect(rows).toEqual([]);
+    });
+
+    it('rolls back the note if a page cannot be stored', async () => {
+      const { notes, category } = await setup();
+      const bad = [{ ...pages[0]!, confidence: 5 }];
+      await expect(
+        notes.create({ ...base, categoryId: category.id, body: 'x', pages: bad }),
+      ).rejects.toThrow();
+      expect(await notes.list()).toHaveLength(0);
+    });
+  });
 });

@@ -4,7 +4,9 @@ import { migrate } from '@/db/migrations';
 import type { SqlDatabase, SqlParam } from '@/db/sqlTypes';
 
 /** A real, in-memory SQLite database behind the app's SqlDatabase interface, for tests. */
-export async function createTestDatabase(): Promise<SqlDatabase> {
+export async function createTestDatabase(
+  options: { migrate?: boolean } = {},
+): Promise<SqlDatabase> {
   const sqlite = new Database(':memory:');
   const db: SqlDatabase = {
     async execAsync(sql) {
@@ -30,6 +32,6 @@ export async function createTestDatabase(): Promise<SqlDatabase> {
       }
     },
   };
-  await migrate(db);
+  if (options.migrate !== false) await migrate(db);
   return db;
 }

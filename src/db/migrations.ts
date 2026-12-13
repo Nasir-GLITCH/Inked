@@ -40,6 +40,22 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX note_tags_tag_idx ON note_tags (tag);
   `,
+  // 2: a note can have several pages, each with its own image and text.
+  // Existing notes that have an image become one-page notes.
+  `
+  CREATE TABLE note_pages (
+    note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    image_uri TEXT NOT NULL,
+    text TEXT NOT NULL,
+    engine TEXT NOT NULL CHECK (engine IN ('on_device', 'cloud')),
+    confidence REAL CHECK (confidence IS NULL OR (confidence >= 0 AND confidence <= 1)),
+    PRIMARY KEY (note_id, position)
+  );
+
+  INSERT INTO note_pages (note_id, position, image_uri, text, engine, confidence)
+    SELECT id, 0, image_uri, body, engine, confidence FROM notes WHERE image_uri IS NOT NULL;
+  `,
 ];
 
 export async function getSchemaVersion(db: SqlDatabase): Promise<number> {
