@@ -1,3 +1,4 @@
+import { createStickyRepository } from '@/db/stickyRepository';
 import { createCategoryRepository } from '@/db/categoryRepository';
 import { createNoteRepository } from '@/db/noteRepository';
 import type { Repositories } from '@/db/DatabaseProvider';
@@ -27,7 +28,12 @@ async function setup() {
   const categories = createCategoryRepository(db);
   const notes = createNoteRepository(db);
   const category = await categories.create({ name: 'Research' });
-  const repositories: Repositories = { userId: 'user-1', notes, categories };
+  const repositories: Repositories = {
+    userId: 'user-1',
+    notes,
+    categories,
+    stickies: createStickyRepository(db),
+  };
   return { repositories, category, notes };
 }
 

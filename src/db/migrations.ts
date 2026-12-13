@@ -56,6 +56,17 @@ export const MIGRATIONS: readonly string[] = [
   INSERT INTO note_pages (note_id, position, image_uri, text, engine, confidence)
     SELECT id, 0, image_uri, body, engine, confidence FROM notes WHERE image_uri IS NOT NULL;
   `,
+  // 3: sticky notes, short jottings and to-dos that live apart from scanned notes.
+  `
+  CREATE TABLE stickies (
+    id TEXT PRIMARY KEY NOT NULL,
+    body TEXT NOT NULL CHECK (length(trim(body)) > 0),
+    kind TEXT NOT NULL CHECK (kind IN ('note', 'todo')),
+    done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX stickies_created_idx ON stickies (created_at DESC);
+  `,
 ];
 
 export async function getSchemaVersion(db: SqlDatabase): Promise<number> {

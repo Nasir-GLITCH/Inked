@@ -4,12 +4,14 @@ import { useAuth } from '@/features/auth/AuthProvider';
 
 import { createCategoryRepository, type CategoryRepository } from './categoryRepository';
 import { createNoteRepository, type NoteRepository } from './noteRepository';
+import { createStickyRepository, type StickyRepository } from './stickyRepository';
 import { openUserDatabase } from './openDatabase';
 
 export type Repositories = {
   userId: string;
   notes: NoteRepository;
   categories: CategoryRepository;
+  stickies: StickyRepository;
 };
 
 export type DatabaseState =
@@ -38,6 +40,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
             userId,
             notes: createNoteRepository(db),
             categories: createCategoryRepository(db),
+            stickies: createStickyRepository(db),
           },
         });
       })

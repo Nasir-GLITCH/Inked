@@ -1,3 +1,4 @@
+import { createStickyRepository } from '@/db/stickyRepository';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -25,7 +26,10 @@ async function setup() {
   const newId = () => `id-${++counter}`;
   const categories = createCategoryRepository(db, () => new Date(), newId);
   const notes = createNoteRepository(db, () => new Date(), newId);
-  mockDatabase = { status: 'ready', repositories: { userId: 'u1', notes, categories } };
+  mockDatabase = {
+    status: 'ready',
+    repositories: { userId: 'u1', notes, categories, stickies: createStickyRepository(db) },
+  };
   const category = await categories.create({ name: 'Research' });
   const note = await notes.create({
     categoryId: category.id,

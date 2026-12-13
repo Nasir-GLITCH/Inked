@@ -1,3 +1,4 @@
+import { createStickyRepository } from '@/db/stickyRepository';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -51,7 +52,10 @@ async function setup(seed = true) {
       imageUri: null,
     });
   }
-  mockDatabase = { status: 'ready', repositories: { userId: 'u', notes, categories } };
+  mockDatabase = {
+    status: 'ready',
+    repositories: { userId: 'u', notes, categories, stickies: createStickyRepository(db) },
+  };
 }
 
 describe('LibraryScreen', () => {

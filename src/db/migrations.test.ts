@@ -44,6 +44,6 @@ describe('migrate', () => {
       'SELECT note_id, position, text FROM note_pages',
     );
     expect(rows).toEqual([{ note_id: 'with-image', position: 0, text: 'Body text' }]);
-    expect(await getSchemaVersion(db)).toBe(2);
+    expect(await getSchemaVersion(db)).toBe(MIGRATIONS.length);
   });
 });

@@ -1,3 +1,4 @@
+import { createStickyRepository } from '@/db/stickyRepository';
 import { createCategoryRepository } from '@/db/categoryRepository';
 import type { Repositories } from '@/db/DatabaseProvider';
 import { createNoteRepository } from '@/db/noteRepository';
@@ -24,7 +25,12 @@ async function setup() {
     confidence: null,
     imageUri: 'file:///img.jpg',
   });
-  const repositories: Repositories = { userId: 'u', notes, categories };
+  const repositories: Repositories = {
+    userId: 'u',
+    notes,
+    categories,
+    stickies: createStickyRepository(db),
+  };
   return { repositories, note, notes };
 }
 
