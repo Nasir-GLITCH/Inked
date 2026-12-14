@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
@@ -6,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import type { Note } from '@/db/noteRepository';
 import { colors, MIN_TOUCH_TARGET, radii, spacing } from '@/theme';
 
+import { FolioToolsSheet } from './FolioToolsSheet';
 import { formatNoteDate, formatNoteTime, noteOcrBadge } from './format';
 
 export type ReaderPosition = {
@@ -25,8 +27,11 @@ export type NoteReaderCardProps = {
 
 /** One note laid out as a reading card, as in the Notes design. */
 export function NoteReaderCard({ note, position, onDelete }: NoteReaderCardProps) {
+  const [toolsOpen, setToolsOpen] = useState(false);
+
   function openMenu() {
     Alert.alert(note.title, undefined, [
+      { text: 'Folio tools', onPress: () => setToolsOpen(true) },
       { text: 'Delete note', style: 'destructive', onPress: confirmDelete },
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -172,6 +177,7 @@ export function NoteReaderCard({ note, position, onDelete }: NoteReaderCardProps
           </Pressable>
         </View>
       ) : null}
+      <FolioToolsSheet visible={toolsOpen} note={note} onClose={() => setToolsOpen(false)} />
     </View>
   );
 }
