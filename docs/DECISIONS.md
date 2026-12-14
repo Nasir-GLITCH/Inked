@@ -175,3 +175,13 @@ Status: accepted (owner approval of the deviations below pending)
 - Review is page by page in the Transcription Editor ("Page i of N"), then one Filing step saves the whole note. Filing and the editor have no bottom tab bar, as the owner confirmed.
 - Design deviations to approve: "Auto-Deskew & Crease Fix" and "Recognition model" are shown as "Soon"; the stitch switch is locked on (the only mode); the design's "approx. 3 sec" estimate is omitted because it cannot be known; the progress bar shows real finished/total counts.
 - Reordering: hold and drag a card (PanResponder, no native module); the card's menu also has Move earlier / Move later for screen-reader users. Drag is not yet verified on a device.
+
+## ADR-020: Screens rebuilt to the designs (Editor, Library, Sticky Notes, Profile, Capture)
+
+Status: accepted by the owner for the choices marked (owner), others pending approval.
+
+- Capture is a live in-app camera (`expo-camera`, needs a native rebuild) (owner). Each photo is a page in the batch. Import and the Google scanner ("Auto-Crop Scan") add to the same batch. Dropped as untrue: "98% NEURAL LOCK", "Document Detected: Ancient Folio Page", "CAM_042 · LIVE". The corner frame is a guide only. Book Spread, Handwritten Jot, B&W Contrast, Deskew and the tune button say "Coming soon". The tab bar stays visible on the Capture tab.
+- Profile has no bottom tab bar (owner). It shows real counts (folios, stickies, words). Replaced as untrue: Vault Capacity / Encrypted / AES (now "Storage · Local only"), "End-to-End Encryption Key" (now "Password & Sign-in", Soon), "Neural Ink v4.2" (now the real engines), "AI Synced · 99.8% Local" (now "Stored on this phone"), "Crafted for..." footer kept off. Optical presets, AI model, export formats, e-paper sync, biometric lock and archive export are "Soon".
+- Library: real search, collection chips, sort (recent/oldest), New Collection. "SYNCED 2M AGO" became "On this phone". "AI Summarized", "Hand-inked" and "High Contrast" labels are not shown. Grid view, Select, filters, voice search and Import PDF/ZIP are "Soon".
+- Sticky Notes: new on-phone store (`stickies`, migration 3) for notes and to-dos. The design's INKSLATE brand, "Vol. 04", ⌘K hint, sample plate and card types we cannot produce (confidence, references, correction rules) are not shown.
+- Transcription Editor: "CAM_042 · LIVE" became "PAGE i OF N"; "Neural Engine v4" shows the real engine; "Synced" became "Local only"; Quick Markup is "Soon".

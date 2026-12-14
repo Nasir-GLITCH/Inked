@@ -92,9 +92,21 @@ New native modules (`expo-sqlite`, `expo-image-manipulator`, `expo-crypto`), so 
 - [ ] Largest system font: Filing and Editor stay usable.
 
 ## Multi-page batch (ADR-019)
+
 - [ ] Scan 2+ pages: the Batch OCR Queue opens with a card per page and statuses update (Reading, Extracted, In queue).
 - [ ] "Add Page from Camera / Roll" adds pages after the existing ones.
 - [ ] Hold a card ~0.3 s, drag onto another slot, release: order changes; scrolling the page still works with a normal swipe.
 - [ ] Card menu: Move earlier / Move later / Remove page.
 - [ ] Review All walks Page 1..N in the editor, then Filing; saved note shows "N pages" in the reader.
 - [ ] Deleting the note removes every page image.
+
+## Live camera, Library, Sticky, Profile (ADR-020)
+
+Needs a native rebuild once: `npx expo run:android` (adds expo-camera).
+
+- [ ] Capture tab asks for camera permission, shows a live preview, shutter adds a page and the Folio Page # and Batch counter increase.
+- [ ] Flash cycles AUTO / ON / OFF; grid toggle draws thirds lines.
+- [ ] Import and Auto-Crop Scan add pages and open the Batch queue.
+- [ ] Library: search, collection chips, sort, New Collection, tapping a card opens the note.
+- [ ] Sticky Notes: pin a note and a to-do, mark done, delete; survives app restart.
+- [ ] Profile counts match the Library and Sticky screens.

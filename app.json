@@ -33,6 +33,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Inked uses the camera to capture your pages.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "react-native-document-scanner-plugin",
         {
           "cameraPermission": "Inked uses the camera to scan your pages."
