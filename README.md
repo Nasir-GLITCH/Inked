@@ -86,12 +86,14 @@ The Capture tab shows an **Open OCR lab** button in development builds. It scans
 
 ## Known limitations
 
-- The OCR native module (`modules/inked-ocr`) was built and run on the owner's device through the OCR lab; the scanner, SQLite, image-resize and the editor/filing screens have only been tested through mocks and in-memory SQLite.
-- The capture loop (scan or import, edit text, file, save, list, open, delete) is built and unit-tested but **not yet run on a device**. Notes are stored only on the phone (SQLite) until sync is built, so uninstalling the app loses them. Sticky and Library are still empty states. See ADR-017.
+- The capture loop (camera, import or scan, batch queue, proofreading, filing, reading, Library, Sticky Notes, Markdown export) has been run on the owner's Android phone and reported as working. There are no automated end-to-end or on-device performance tests yet.
+- Notes and stickies are stored only on the phone (SQLite) until sync is built, so uninstalling the app or losing the phone loses them. The in-progress batch is kept in memory only, so closing the app mid-batch discards it.
+- A saved note cannot be edited (text, category, tags), and collections cannot be renamed or deleted.
+- Not built yet: AI synthesis, PDF/ZIP export and import, side drawer, trash bin, biometric lock, page-level reading of multi-page notes. Several controls are shown as "Soon" (see ADR-018 and ADR-020).
 - Cloud reading sends the page image to Google (Gemini). The `ocr-cloud` function has no per-user quota yet; it must get one before public release.
 - No password reset, Google sign-in or biometric app lock yet (see ADR-014). Password reset must be built before launch.
 - Supabase's built-in email sender is heavily rate-limited; use a custom SMTP provider before real users sign up.
-- Not yet verified on a physical device or emulator (only unit/component tests and a production Android bundle export in a headless environment). Checklist: [docs/DEVICE_CHECKLIST.md](docs/DEVICE_CHECKLIST.md).
+- Device checklist: [docs/DEVICE_CHECKLIST.md](docs/DEVICE_CHECKLIST.md).
 - The RLS tests (17 checks) passed against the live `inked` project on 2026-10-31. They are run by hand, not in CI; re-run them after any schema change.
 - `npm audit` reports advisories inside `@expo/cli` (dev tooling, not shipped in the app). See [docs/DECISIONS.md](docs/DECISIONS.md#adr-008).
 
